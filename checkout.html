@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KickKart | Checkout</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.checkout-container{
+  display:grid;
+  grid-template-columns:1.2fr 1fr;
+  gap:30px;
+  padding:40px;
+}
+
+.checkout-form,
+.checkout-summary{
+  background:#1a1a1a;
+  padding:30px;
+  border-radius:15px;
+  border:1px solid #222;
+  box-shadow:0 10px 40px rgba(0,0,0,0.4);
+}
+
+.checkout-form h3,
+.checkout-summary h3{
+  margin-bottom:20px;
+}
+
+.checkout-form input{
+  width:100%;
+  padding:12px;
+  margin-bottom:15px;
+  border-radius:8px;
+  border:1px solid #333;
+  background:#111;
+  color:white;
+}
+
+.checkout-form input:focus{
+  outline:none;
+  border-color:#ff3c3c;
+}
+
+.summary-item{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:10px;
+  color:#bbb;
+}
+
+.total-box{
+  margin-top:20px;
+  padding-top:15px;
+  border-top:1px solid #333;
+  font-size:20px;
+  font-weight:bold;
+}
+
+.empty-msg{
+  text-align:center;
+  color:#aaa;
+  margin-top:10px;
+}
+
+.row{
+  display:flex;
+  gap:10px;
+}
+
+.row input{
+  width:100%;
+}
+
+@media(max-width:900px){
+  .checkout-container{
+    grid-template-columns:1fr;
+  }
+
+  .row{
+    flex-direction:column;
+    gap:0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header class="navbar">
+  <div class="logo">👟 KickKart</div>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="catalog.html">Shop</a>
+
+    <span id="cart-link" style="display:none;">
+      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+    </span>
+
+    <span id="guest-buttons">
+      <a href="login.html">Login</a>
+      <a href="signup.html">Signup</a>
+    </span>
+
+    <span id="userInfo"></span>
+  </nav>
+</header>
+
+<h2 class="section-title">Checkout</h2>
+
+<div class="checkout-container">
+
+  <!-- LEFT -->
+  <div class="checkout-form">
+    <h3>Billing Details</h3>
+
+    <input type="text" id="name" placeholder="Full Name"
+    oninput="this.value=this.value.replace(/[^a-zA-Z ]/g,'')">
+
+    <input type="tel" id="phone" placeholder="Phone Number"
+    maxlength="10"
+    oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+
+    <input type="email" id="email" placeholder="Email Address">
+
+    <input type="text" id="address1" placeholder="Address Line 1" maxlength="100">
+
+    <input type="text" id="address2" placeholder="Address Line 2 (Optional)" maxlength="100">
+
+    <div class="row">
+      <input type="text" id="city" placeholder="City"
+      oninput="this.value=this.value.replace(/[^a-zA-Z ]/g,'')">
+
+      <input type="text" id="state" placeholder="State"
+      oninput="this.value=this.value.replace(/[^a-zA-Z ]/g,'')">
+    </div>
+
+    <input type="text" id="pincode" placeholder="Pincode"
+    maxlength="6"
+    oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)">
+
+    <button id="paymentBtn" class="btn btn-main" type="button">
+      Proceed to Payment
+    </button>
+
+    <p id="emptyWarning" class="empty-msg"></p>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="checkout-summary">
+    <h3>Order Summary</h3>
+
+    <div id="summaryItems"></div>
+
+    <div class="total-box">
+      Total: ₹ <span id="checkout-total">0</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let cartItemsGlobal = [];
+
+// LOAD CHECKOUT
+async function loadCheckout(){
+  const token = localStorage.getItem("token");
+
+  if(!token){
+    alert("Please login first");
+    window.location.href = "login.html";
+    return;
+  }
+
+  try{
+    const res = await fetch("http://localhost:5000/api/cart",{
+      headers:{ Authorization:"Bearer " + token }
+    });
+
+    const items = await res.json();
+    cartItemsGlobal = items;
+
+    const summaryBox = document.getElementById("summaryItems");
+    summaryBox.innerHTML = "";
+
+    let total = 0;
+
+    if(!Array.isArray(items) || items.length === 0){
+      document.getElementById("checkout-total").innerText = "0";
+      document.getElementById("emptyWarning").innerText = "Your cart is empty";
+
+      const btn = document.getElementById("paymentBtn");
+      btn.disabled = true;
+      btn.style.opacity = "0.5";
+      btn.style.cursor = "not-allowed";
+      return;
+    }
+
+    items.forEach(item=>{
+      const itemTotal = item.price * item.quantity;
+      total += itemTotal;
+
+      summaryBox.innerHTML += `
+        <div class="summary-item">
+          <span>${item.name} (x${item.quantity})</span>
+          <span>₹ ${itemTotal}</span>
+        </div>
+      `;
+    });
+
+    document.getElementById("checkout-total").innerText = total;
+
+  }catch(err){
+    alert("Error loading checkout");
+  }
+}
+
+
+// GO PAYMENT
+function goToPayment(){
+
+  const data = {
+    name:document.getElementById("name").value.trim(),
+    phone:document.getElementById("phone").value.trim(),
+    email:document.getElementById("email").value.trim(),
+    address1:document.getElementById("address1").value.trim(),
+    address2:document.getElementById("address2").value.trim(),
+    city:document.getElementById("city").value.trim(),
+    state:document.getElementById("state").value.trim(),
+    pincode:document.getElementById("pincode").value.trim()
+  };
+
+  if(
+    !data.name || !data.phone || !data.email ||
+    !data.address1 || !data.city ||
+    !data.state || !data.pincode
+  ){
+    alert("Please fill all details");
+    return;
+  }
+
+  if(data.name.length < 3){
+    alert("Enter valid full name");
+    return;
+  }
+
+  if(data.phone.length !== 10){
+    alert("Enter valid 10 digit phone number");
+    return;
+  }
+
+  if(!data.email.includes("@") || !data.email.includes(".")){
+    alert("Enter valid email");
+    return;
+  }
+
+  if(data.city.length < 2){
+    alert("Enter valid city");
+    return;
+  }
+
+  if(data.state.length < 2){
+    alert("Enter valid state");
+    return;
+  }
+
+  if(data.pincode.length !== 6){
+    alert("Enter valid 6 digit pincode");
+    return;
+  }
+
+  if(!cartItemsGlobal || cartItemsGlobal.length === 0){
+    alert("Your cart is empty!");
+    return;
+  }
+
+  localStorage.setItem("checkoutDetails", JSON.stringify(data));
+  window.location.href = "payment.html";
+}
+
+
+// NAVBAR
+async function updateNavbar(){
+  const token = localStorage.getItem("token");
+
+  const guestButtons = document.getElementById("guest-buttons");
+  const userInfo = document.getElementById("userInfo");
+  const cartLink = document.getElementById("cart-link");
+
+  if(!token){
+    guestButtons.style.display = "inline";
+    userInfo.innerHTML = "";
+    cartLink.style.display = "none";
+    return;
+  }
+
+  const res = await fetch("http://localhost:5000/api/auth/me",{
+    headers:{ Authorization:"Bearer " + token }
+  });
+
+  const user = await res.json();
+
+  guestButtons.style.display = "none";
+  cartLink.style.display = "inline";
+
+  userInfo.innerHTML = `
+    ${user.name}
+    <a href="#" onclick="logout()">Logout</a>
+  `;
+}
+
+function logout(){
+  localStorage.removeItem("token");
+  window.location.href = "login.html";
+}
+
+
+// CART COUNT
+async function updateCartCount(){
+  const token = localStorage.getItem("token");
+  if(!token) return;
+
+  const res = await fetch("http://localhost:5000/api/cart/count",{
+    headers:{ Authorization:"Bearer " + token }
+  });
+
+  const data = await res.json();
+  document.getElementById("cart-count").innerText = data.count;
+}
+
+
+// START
+document.addEventListener("DOMContentLoaded",()=>{
+  loadCheckout();
+  updateNavbar();
+  updateCartCount();
+
+  document.getElementById("paymentBtn")
+  .addEventListener("click", goToPayment);
+});
+</script>
+
+<script src="/script.js"></script>
+
+</body>
+</html>

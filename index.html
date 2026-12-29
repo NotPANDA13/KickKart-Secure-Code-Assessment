@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KickKart | Home</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+  <div class="logo">👟 KickKart</div>
+  <nav>
+
+ <a href="catalog.html">Shop</a>
+
+<a href="cart.html" id="cartLink" style="display:none;">
+  Cart (<span id="cart-count">0</span>)
+</a>
+
+<a href="orders.html" id="ordersLink" style="display:none;">
+  My Orders
+</a>
+
+
+
+<!-- User -->
+<span id="userInfo"></span>
+<span id="user-buttons" style="display:none;"></span>
+  </nav>
+</header>
+
+<div class="hero">
+  <h1>KickKart 👟</h1>
+  <p>Premium Sneaker Experience Like Never Before</p>
+
+  <!-- Guest UI -->
+  <div id="guest-section">
+    <button class="btn btn-main" onclick="location.href='catalog.html'">Shop Now</button>
+    <button class="btn btn-main" onclick="location.href='login.html'">Login</button>
+    <button class="btn btn-main" onclick="location.href='signup.html'">Signup</button>
+  </div>
+
+  <!-- User UI -->
+  <div id="user-section" style="display:none;">
+    <button class="btn btn-main" onclick="location.href='catalog.html'">
+      Continue Shopping
+    </button>
+  </div>
+</div>
+
+<script src="/script.js?v=999"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const token = localStorage.getItem("token");
+
+  const ordersLink = document.getElementById("ordersLink");
+  const loginLink = document.getElementById("loginLink");
+  const signupLink = document.getElementById("signupLink");
+
+  if (token) {
+    // User logged in
+    if (ordersLink) ordersLink.style.display = "inline";
+    if (loginLink) loginLink.style.display = "none";
+    if (signupLink) signupLink.style.display = "none";
+  } else {
+    // Guest user
+    if (ordersLink) ordersLink.style.display = "none";
+  }
+});
+</script>
+
+</body>
+</html>

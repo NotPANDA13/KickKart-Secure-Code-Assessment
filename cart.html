@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KickKart | Cart</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.cart-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #1a1a1a;
+  padding: 15px;
+  margin: 15px auto;
+  border-radius: 12px;
+  max-width: 700px;
+}
+
+.cart-left {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.cart-card img {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  background: white;
+  border-radius: 10px;
+}
+
+.cart-info {
+  color: white;
+}
+
+.remove-btn {
+  background: #ff3c3c;
+  border: none;
+  padding: 8px 12px;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<header class="navbar">
+  <div class="logo">👟 KickKart</div>
+  <nav>
+    <a href="catalog.html">Shop</a>
+    <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+
+    <span id="guest-buttons">
+      <a href="login.html">Login</a>
+      <a href="signup.html">Signup</a>
+    </span>
+
+    <span id="userInfo"></span>
+  </nav>
+</header>
+
+<h2 class="section-title">Your Cart</h2>
+
+<div id="cart-items"></div>
+
+<h3 id="totalPrice" style="text-align:center; margin-top:20px;"></h3>
+
+<div style="text-align:center;">
+  
+  <button id="checkoutBtn" class="btn btn-main">
+    Proceed to Checkout
+  </button>
+</div>
+
+<script>
+async function loadCart() {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("Please login first");
+    window.location.href = "login.html";
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:5000/api/cart", {
+      headers: { Authorization: "Bearer " + token }
+    });
+
+    const items = await res.json();
+
+    const container = document.getElementById("cart-items");
+    container.innerHTML = "";
+
+    let total = 0;
+
+    if (!Array.isArray(items) || items.length === 0) {
+      container.innerHTML = "<p style='text-align:center;'>Your cart is empty</p>";
+      document.getElementById("totalPrice").innerText = "";
+
+      updateCheckoutButton([]); // ✅ disable button
+
+      return;
+    }
+
+    items.forEach(item => {
+      total += item.price * item.quantity;
+
+      container.innerHTML += `
+        <div class="cart-card">
+          <div class="cart-left">
+            <img src="${item.image}" onerror="this.src='https://via.placeholder.com/100'">
+
+            <div class="cart-info">
+              <h3>${item.name}</h3>
+              <p>₹ ${item.price}</p>
+              <p>Qty: ${item.quantity}</p>
+            </div>
+          </div>
+
+          <button class="remove-btn" onclick="removeItem(${item.id})">
+            Remove
+          </button>
+        </div>
+      `;
+    });
+
+    document.getElementById("totalPrice").innerText = "Total: ₹ " + total;
+
+    updateCheckoutButton(items); // ✅ enable button
+
+  } catch (err) {
+    console.error(err);
+    alert("Error loading cart");
+  }
+}
+
+// REMOVE ITEM
+async function removeItem(id) {
+  const token = localStorage.getItem("token");
+
+  if (!confirm("Remove this item?")) return;
+
+  try {
+    await fetch(`http://localhost:5000/api/cart/remove/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: "Bearer " + token
+      }
+    });
+
+    loadCart();
+    updateCartCount();
+
+  } catch (err) {
+    alert("Error removing item");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadCart);
+</script>
+
+<script>
+async function updateNavbar() {
+  const token = localStorage.getItem("token");
+
+  const guestButtons = document.getElementById("guest-buttons");
+  const userInfo = document.getElementById("userInfo");
+
+  if (!token) {
+    guestButtons.style.display = "inline";
+    userInfo.innerHTML = "";
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:5000/api/auth/me", {
+      headers: { Authorization: "Bearer " + token }
+    });
+
+    const user = await res.json();
+
+    if (res.ok) {
+      guestButtons.style.display = "none";
+
+      userInfo.innerHTML = `
+        ${user.name} 
+        <a href="#" onclick="logout()">Logout</a>
+      `;
+    }
+
+  } catch {
+    guestButtons.style.display = "inline";
+    userInfo.innerHTML = "";
+  }
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "login.html";
+}
+
+updateNavbar();
+</script>
+
+<script>
+async function updateCartCount() {
+  const token = localStorage.getItem("token");
+
+  if (!token) return;
+
+  const res = await fetch("http://localhost:5000/api/cart/count", {
+    headers: { Authorization: "Bearer " + token }
+  });
+
+  const data = await res.json();
+
+  document.getElementById("cart-count").innerText = data.count;
+}
+
+updateCartCount();
+</script>
+
+<script>
+// ENABLE / DISABLE BUTTON
+function updateCheckoutButton(cartItems) {
+  const btn = document.getElementById("checkoutBtn");
+
+  if (!cartItems || cartItems.length === 0) {
+    btn.disabled = true;
+    btn.style.opacity = "0.5";
+    btn.style.cursor = "not-allowed";
+  } else {
+    btn.disabled = false;
+    btn.style.opacity = "1";
+    btn.style.cursor = "pointer";
+  }
+}
+</script>
+
+<script>
+// FINAL CLICK CONTROL
+document.getElementById("checkoutBtn").addEventListener("click", async function () {
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("Please login first");
+    window.location.href = "login.html";
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:5000/api/cart", {
+      headers: { Authorization: "Bearer " + token }
+    });
+
+    const items = await res.json();
+
+    if (!Array.isArray(items) || items.length === 0) {
+      alert("Your cart is empty!");
+      return;
+    }
+
+    window.location.href = "checkout.html";
+
+  } catch {
+    alert("Error checking cart");
+  }
+
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KickKart | Catalog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+  <div class="logo">👟 KickKart</div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="catalog.html">Shop</a>
+    <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+
+    <span id="guest-buttons">
+      <a href="login.html">Login</a>
+      <a href="signup.html">Signup</a>
+    </span>
+
+    <span id="userInfo"></span>
+    <span id="user-buttons" style="display:none;"></span>
+  </nav>
+</header>
+
+<h2 class="section-title">Our Collection</h2>
+
+<div class="container">
+  <div id="productContainer" class="product-grid"></div>
+</div>
+
+<script>
+async function loadProducts() {
+  try {
+    const res = await fetch("http://localhost:5000/api/products");
+    const products = await res.json();
+
+    const container = document.getElementById("productContainer");
+    container.innerHTML = "";
+
+    products.forEach(product => {
+      container.innerHTML += `
+        <div class="product-card">
+          <img
+            src="http://localhost:5000/${product.image}"
+            class="product-img"
+            onerror="this.src='http://localhost:5000/images/default.png';"
+          />
+
+          <h3>${product.name}</h3>
+          <p>₹ ${product.price}</p>
+
+          <button onclick="addToCart(${product.id})" class="btn btn-main">
+            Add to Cart
+          </button>
+
+          <div id="reviews-${product.id}"></div>
+          <div id="reviewForm-${product.id}"></div>
+        </div>
+      `;
+    });
+
+  } catch (error) {
+    console.error(error);
+    alert("Error loading products");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadProducts);
+</script>
+
+<script src="/script.js"></script>
+
+</body>
+</html>
